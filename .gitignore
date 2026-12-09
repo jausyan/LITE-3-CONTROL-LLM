@@ -1,6 +1,30 @@
+# colcon
 build/
 install/
 log/
-__pycache__/
-*.db3
+
+# secrets
 .env
+.env.*
+!.env.example
+
+# python / editors / tools
+__pycache__/
+*.pyc
+*.swp
+.cache/
+compile_commands.json
+graphify-out/
+
+# rosbag (large, hand in separately)
+bags/*
+!bags/.gitkeep
+*.db3
+*.mcap
+
+# models (weights are large)
+models/*
+!models/.gitkeep
+*.onnx
+*.pt
+*.engine
