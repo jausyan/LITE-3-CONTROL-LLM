@@ -1,0 +1,12 @@
+odom_topic: /odom                # hdl_localization odometry (frame map -> base_link)
+cmd_topic: /lite3/cmd_vel_in     # goes through cmd_vel_gate -> /cmd_vel
+send_heartbeat: true             # /simple_cmd 0x21040001 every loop (only when execute:=true)
+rate_hz: 20.0
+odom_timeout_s: 2.0              # abort if /odom is silent this long
+max_speed: 0.2                   # m/s, ceiling for moveTo / moveForward
+max_vy: 0.2
+ramp_s: 1.0
+slow_radius: 0.25
+max_wz: 0.4                      # rad/s for rotate functions
+countdown_s: 3.0
+rotate_deg: 0.0                  # >0 / <0: turn this many degrees after the forward move

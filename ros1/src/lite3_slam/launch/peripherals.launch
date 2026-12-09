@@ -1,0 +1,8 @@
+<launch>
+  <!-- SLAM peripherals. Both normally start at boot: only enable what is NOT running (rosnode list). -->
+  <arg name="lidar" default="false"/>          <!-- leishen C16 driver: /rslidar_points, /scan -->
+  <arg name="transformer" default="false"/>    <!-- message_transformer: /cmd_vel <-> motion host, /imu/data, /leg_odom -->
+
+  <include file="$(find lslidar_driver)/launch/lslidar_c16.launch" if="$(arg lidar)"/>
+  <include file="$(find message_transformer)/launch/message_transformer.launch" if="$(arg transformer)"/>
+</launch>

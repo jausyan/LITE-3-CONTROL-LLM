@@ -115,7 +115,8 @@ Per frame:
 | Topic | Type | Content |
 |---|---|---|
 | `/vision_lite3/target/<class>` e.g. `/vision_lite3/target/apple` | `geometry_msgs/PoseStamped` | camera frame, meters: `x` right of image center, `y` down, `z` distance. **All zeros = not detected.** Closest if 2+ visible. |
-| `/vision_lite3/detections` | `vision_msgs/Detection2DArray` | raw boxes, class, confidence (GUI overlay + confirmation) |
+| `/vision_lite3/detections` | `lite3_msgs/DetectionArray` | boxes, class, confidence, 3D position of every located detection |
+| `/vision_lite3/confirmed/<class>` | `std_msgs/Bool` | true when the class was seen in `confirm_n` of the last `confirm_m` frames (default 5 of 8) |
 | `/vision_lite3/image` | `sensor_msgs/Image` | camera frame with boxes drawn → `web_video_server` |
 
 Publishers are created once per class from `class_names` at startup (same as `vision_geo`).
@@ -235,7 +236,8 @@ Input is free text from the GUI chat box. Output is a **strict JSON** command; t
 | `/mission/state` | `std_msgs/String` | `mission_fsm` → GUI |
 | `/mission/result` | `lite3_msgs/SearchResult` | `mission_fsm` → GUI, bag |
 | `/vision_lite3/target/<class>` | `geometry_msgs/PoseStamped` | `vision_lite3` → `mission_fsm` |
-| `/vision_lite3/detections`, `/vision_lite3/image` | `vision_msgs/Detection2DArray`, `sensor_msgs/Image` | `vision_lite3` → GUI |
+| `/vision_lite3/detections`, `/vision_lite3/image` | `lite3_msgs/DetectionArray`, `sensor_msgs/Image` | `vision_lite3` → GUI |
+| `/vision_lite3/confirmed/<class>` | `std_msgs/Bool` | `vision_lite3` → `mission_fsm` |
 | `navigate_to_pose` | `nav2_msgs/action/NavigateToPose` | `mission_fsm` → nav2 |
 | `/cmd_vel` | `geometry_msgs/Twist` | `mission_fsm` / nav2 → Lite3 **(TBD)** |
 | `/map`, `/amcl_pose`, `/scan` | `OccupancyGrid`, `PoseWithCovarianceStamped`, `LaserScan` | → GUI / nav2 |
@@ -335,6 +337,77 @@ Still to do on the robot: set `output_topic` in `driver.yaml` and the names in `
 | 1.4 | Measure 3+ floor places, save `config/places.yaml` | robot reaches all places 3 times in a row |
 | 1.5 | Tune: speeds, tolerances, recovery, costmap inflation | no stuck or oscillating runs |
 
+### Robot workspace (ROS 1 Noetic, `ros1/`)
+
+The Lite3 Jetson runs **ROS 1 Noetic** (no Foxy), so the robot side is a catkin port in `ros1/`. The ROS 2 workspace in `src/` stays for the laptop.
+Same layout (`include/`, `utils/`, `src/`), same package names, except the robot already has navigation (`hdl_localization` + `move_base` + TEB), so there is no SLAM/nav2 package.
+
+| Package | Job on the robot |
+|---|---|
+| `lite3_msgs` | messages |
+| `lite3_driver` | `cmd_vel_gate`: `/lite3/cmd_vel_in` → limits → `/cmd_vel` (→ `ros2qnx` → UDP → motion host). Sends nothing when idle, one zero when commands stop |
+| `lite3_sequence` | motion functions (`moveTo`, `moveForward`, `rotateByDegree`, ...) in `utils/`, test sequence `forward_test` in `src/` |
+| `lite3_nav` | `place.sh init/save/go`: places file + `move_base` goals (pose from `/odom`, already in the map frame) |
+| `lite3_vision` | `image_source` (RTSP `rtsp://192.168.1.120:8554/test` → Image) + `vision_lite3`. Uses no `cv_bridge` (it links OpenCV 4.2, the system has 4.5) |
+
+Copy and build from the laptop: `export SSHPASS=...; ros1/script/sync_robot.sh build` (lands in `~/lite3_ws` on the robot; the password is never stored in the repo).
+On the robot: `~/lite3_ws/script/test.sh` runs the unit tests (no robot motion).
+
+**Motion functions** (`lite3_sequence`, KRTI style: `RobotController` object + blocking functions `fn(robot, rate, ...)` that return true on success, all in `utils/control_.cpp`, pure maths in `utils/math_.cpp`):
+
+| Function | Does |
+|---|---|
+| `waitForOdom`, `countdown`, `stopRobot`, `holdPosition` | start and stop helpers |
+| `moveTo(x, y)` | go to a map point holding the heading (body-frame vx/vy, soft start, slows near the target, aborts on timeout, odometry lost or moving away) |
+| `moveLocal(forward, left)`, `moveForward(distance)` | relative moves, built on `moveTo` |
+| `rotateTo(yaw_deg)`, `rotateByDegree(deg)` | turn in place by the shortest way |
+
+`src/forward_test.cpp` is only the sequence: `waitForOdom → countdown → moveForward(1 m) → [rotateByDegree] → stopRobot`.
+New test sequences go in `src/` the same way. State is published on `/lite3_sequence/state` (not `/mission/state`, Group 1 uses that).
+
+**1 m forward test** (`~/lite3_ws/script/forward_test.sh`):
+- no argument = dry run: runs the whole sequence with simulated odometry and sends nothing to the robot.
+- `execute` = the robot moves. Stand it up, clear 2 m ahead, hold the e-stop. Speed 0.2 m/s, soft start, slows for the last 25 cm.
+- `execute rotate_deg:=90` also turns 90 degrees afterwards. `distance:=0.5` changes the distance.
+- Distance comes from `/odom` (map → `base_link`). It stops on: 30 s timeout, odometry silent 2 s, moving away from the target, Ctrl-C.
+- The speed goes through `cmd_vel_gate` (caps 0.4 m/s). It sends the heartbeat `/simple_cmd 0x21040001` like Group 1's mission. Not sent: AUTO_MODE, so your current mode is kept. If the robot ignores the speed, that mode command may be needed (`0x21010C03` in Group 1's `main.py`); not verified.
+
+### Web SLAM + waypoints (bridge instead of rosbridge)
+
+The heavy RViz is replaced by a web GUI. The robot runs a small **HTTP bridge** (`lite3_bridge`, Python, stdlib only, port 8088);
+the GUI (`web/`, plain HTML + JS) runs on your laptop and reads the API. No rosbridge websocket, no roslibjs.
+
+```
+laptop: script/web.sh  ->  http://localhost:8080/?api=http://192.168.200.42:8088
+robot : ~/lite3_ws/script/slam_web.sh
+```
+
+`slam_web.sh` starts the peripherals that are not running yet (LiDAR driver, `message_transformer`; both normally start at boot) and the bridge.
+The bridge starts and stops the heavy launches itself, only fixed ones, from the GUI buttons:
+
+| GUI step | What runs on the robot |
+|---|---|
+| 1. Start SLAM | `lite3_slam/launch/mapping.launch`: `hdl_graph_slam` + `octomap_server` (`/projected_map`). Needs `~/lite_cog/slam` workspace |
+| Save map | `lite3_slam/script/save_map.sh`: `~/lite3_ws/maps/<name>/<name>.pcd` (3D) + `.pgm/.yaml` (2D), same two steps as `~/lite_cog/system/scripts/slam/save_map.sh` |
+| 2. Start localization | `lite3_slam/launch/localization.launch`: `map_server` + `hdl_localization` + `move_base`. Needs `~/lite_cog/nav` workspace |
+| 3. Waypoints | click (drag = heading), name it: `~/lite3_ws/config/waypoints.yaml` (same format as `lite3_nav` places). Go = `/move_base_simple/goal` |
+
+The three catkin workspaces cannot be sourced together (`~/lite_cog/slam` and `~/lite_cog/nav` both have `fast_gicp` and `ndt_omp`), so each launch runs through its own wrapper in `lite3_slam/script/`.
+
+**API** (JSON, CORS open, optional `X-Token`): `GET /api/state` (mode idle/mapping/localization/external, pose, lidar age, goal status, maps) ·
+`GET /api/map` (u8 grid, gzip+base64) · `GET /api/scan` · `GET /api/events` (server-sent events: `state`, `scan`) · `GET/POST /api/waypoints`, `DELETE /api/waypoints/<name>` ·
+`POST /api/slam/start|stop|save`, `/api/localization/start|stop` · `POST /api/goal` (`{name}` or `{x,y,yaw}`), `/api/cancel`, `/api/initialpose`.
+
+**Safety rules in the bridge:**
+- Mode `external` means a SLAM or localization is already running that the bridge did not start (node `/velodyne_nodelet_manager`, e.g. another group). Start is refused with 409.
+- Goals are refused unless localization is up. Map names are validated (`[A-Za-z0-9_-]{1,32}`). Stopping the bridge stops what it started.
+
+Try the GUI on the laptop with no robot: `script/bridge_fake.sh` (pretend robot, reveals the map as it "drives") and `script/web.sh`, then open `http://localhost:8080/?api=http://127.0.0.1:8088`.
+Tests: `python3 -m unittest discover -s ros1/src/lite3_bridge/test` (14 tests, also pass on the robot).
+
+**Not verified on the real robot:** the mapping and localization launches (never started: someone else's localization is running), saving a map, the TF `map -> base_link` during mapping, scan frame offsets, the bridge against the real topics.
+The robot's own launches disagree on the LiDAR mounting: mapping uses `base_link -> rslidar` at (0.4813, 0, 0.18225), `navigation.launch` uses (0.16, 0, 0.45). `mapping.launch` exposes `lidar_x/z/yaw`; check which is right.
+
 ### Phase 1 status (built, smoke-tested on a fake robot only)
 
 | Stage | What exists | Command |
@@ -365,6 +438,31 @@ So the chain works end to end here, but tuning (1.5) needs the real robot and Li
 | 2.3 | Camera calibration, set `object_size_m` | intrinsics saved in `camera.yaml` |
 | 2.4 | solvePnP + one `/vision_lite3/target/<class>` per class (closest, zeros = none) | `z` within a few cm of a tape measure at 1.5 m |
 | 2.5 | N-of-M confirmation helper (5 of 8) | distractors and empty frames give no confirmed detection |
+
+### Phase 2 status (built, tested without a real object)
+
+Package `lite3_vision` (same `include/` + `utils/` + `src/` layout):
+
+| Stage | What exists |
+|---|---|
+| 2.1 test input | `image_source` node publishes a video file or webcam as `/camera/image_raw`: `script/fake_camera.sh <video|0>` |
+| 2.2 YOLO | `Detector`: letterbox, YOLOv8 decode, per-class NMS. Backends: **ONNX Runtime** (default) or OpenCV dnn. Publishes `/vision_lite3/detections` and an annotated `/vision_lite3/image` |
+| 2.3 calibration | intrinsics from `camera_matrix` + `distortion_coeffs` in `config/vision_lite3.yaml`, or from `camera_info` (`use_camera_info: true`). Still to do: calibrate the Lite3 camera (`~/robotX/script/calibrate_camera.py` can be reused) |
+| 2.4 solvePnP | box corners vs a square of `object_size_m` (same method as `vision_geo`). One `/vision_lite3/target/<class>` per class, closest object, zeros = not detected |
+| 2.5 confirmation | `Confirmer`: n of the last m frames → `/vision_lite3/confirmed/<class>` |
+
+Run: set `model_path`, `class_names`, `object_size_m` in `src/lite3_vision/config/vision_lite3.yaml`, then `script/launch_vision.sh`.
+`object_size_m` is per class in the same order as the model's classes. Size 0 means the class is ignored.
+
+Tests (`colcon test --packages-select lite3_vision`, 5 pass): solvePnP gives z = 1.5 m for a 10 cm object that is 40 px wide at fx = 600,
+right of centre gives +x, closest-wins, YOLO output decode with letterbox, 5-of-8 confirmation (a flickering detection never confirms).
+Smoke test: node + `image_source` with `buoys_2.onnx` on random video: 15-27 ms per frame on this laptop CPU, target topic all zeros as expected.
+
+**Not verified:**
+- A real detection of a real object with a measured distance (needs the Lite3 camera, calibration and a YOLO model of the demo class).
+- OpenCV dnn cannot load the YOLOv8 ONNX files in `~/robotX/models` (OpenCV 4.5.4 here, 4.2 on Foxy), so the robot needs ONNX Runtime installed. Here it is in `/usr/local` (1.12.1); the build prints a warning and only offers `backend: opencv` if it is missing.
+- Python/OpenVINO is not used. If the Lite3 computer has no ONNX Runtime, say so and I add the OpenVINO backend like `vision_geo`.
+- The Foxy build (cv_bridge header, OpenCV 4.2).
 
 ### Phase 3: Mission FSM
 | Stage | Task | Done when |

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lite3 SLAM</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <b>Lite3 SLAM</b>
+    <input id="api" size="28" placeholder="http://192.168.200.42:8088">
+    <input id="token" size="10" placeholder="token (optional)" type="password">
+    <button id="connect">Connect</button>
+    <span id="dot" class="dot off" title="connection"></span>
+    <span id="mode" class="badge">offline</span>
+    <span id="toast"></span>
+  </header>
+  <main>
+    <aside>
+      <section>
+        <h3>Robot</h3>
+        <div class="kv"><span>pose</span><code id="pose">-</code></div>
+        <div class="kv"><span>lidar</span><code id="lidar">-</code></div>
+        <div class="kv"><span>goal</span><code id="goal">-</code></div>
+        <div class="kv"><span>map</span><code id="mapinfo">-</code></div>
+      </section>
+      <section>
+        <h3>1. Map (SLAM)</h3>
+        <div class="row">
+          <button id="slamStart">Start SLAM</button>
+          <button id="slamStop" class="warn">Stop</button>
+        </div>
+        <div class="row">
+          <input id="saveName" placeholder="map name" value="arena">
+          <button id="slamSave">Save map</button>
+        </div>
+      </section>
+      <section>
+        <h3>2. Localize</h3>
+        <div class="row">
+          <select id="mapSel"></select>
+          <button id="locStart">Start</button>
+          <button id="locStop" class="warn">Stop</button>
+        </div>
+      </section>
+      <section>
+        <h3>3. Tools (click on the map, drag = heading)</h3>
+        <div class="row tools">
+          <button data-tool="pan" class="on">Pan</button>
+          <button data-tool="init">Initial pose</button>
+          <button data-tool="wp">Add waypoint</button>
+          <button data-tool="goal">Go to point</button>
+        </div>
+        <div class="row" id="wpForm" hidden>
+          <input id="wpName" placeholder="name (kitchen)">
+          <button id="wpSave">Save</button>
+          <button id="wpDiscard" class="warn">Discard</button>
+        </div>
+        <button id="cancel" class="warn wide">Cancel goal</button>
+      </section>
+      <section>
+        <h3>Waypoints</h3>
+        <ul id="wpList"></ul>
+      </section>
+      <section>
+        <details>
+          <summary>Logs</summary>
+          <div class="row">
+            <button data-log="slam">SLAM</button><button data-log="localization">Localization</button>
+          </div>
+          <pre id="log"></pre>
+        </details>
+      </section>
+    </aside>
+    <div id="view"><canvas id="cv"></canvas><div id="hint"></div></div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

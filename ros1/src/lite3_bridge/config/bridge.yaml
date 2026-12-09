@@ -1,0 +1,9 @@
+host: 0.0.0.0
+workspace: ~/lite3_ws          # maps/ and config/waypoints.yaml live here
+map_frame: map
+base_frame: base_link
+map_topic_slam: /projected_map     # 2D grid while mapping (octomap_server)
+map_topic_static: /map             # 2D grid while localizing (map_server)
+scan_topic: /scan
+scan_max_points: 360
+state_rate_hz: 5.0

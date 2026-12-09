@@ -1,7 +1,10 @@
-# colcon
+# colcon / catkin (ros1/)
 build/
 install/
 log/
+devel/
+.catkin_workspace
+ros1/src/CMakeLists.txt
 
 # secrets
 .env
@@ -28,3 +31,16 @@ models/*
 *.onnx
 *.pt
 *.engine
+*.bag
+
+# maps made on the robot (large pcd; keep only what you choose with git add -f)
+maps/
+*.pcd
+
+# robot-local waypoints written by the web bridge
+ros1/config/waypoints.yaml
+config/waypoints.yaml
+
+# test media
+*.avi
+*.mp4

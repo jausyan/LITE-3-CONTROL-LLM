@@ -1,0 +1,9 @@
+<launch>
+  <arg name="port" default="8088"/>
+  <arg name="token" default=""/>       <!-- if set, every request needs header X-Token -->
+  <node pkg="lite3_bridge" type="bridge_server.py" name="lite3_bridge" output="screen">
+    <rosparam command="load" file="$(find lite3_bridge)/config/bridge.yaml"/>
+    <param name="port" value="$(arg port)"/>
+    <param name="token" value="$(arg token)"/>
+  </node>
+</launch>

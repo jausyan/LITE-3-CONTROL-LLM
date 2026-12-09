@@ -1,0 +1,15 @@
+<launch>
+  <!-- Peripherals + web bridge. Mapping / localization are started from the web GUI (bridge API).
+       Peripherals autostart at boot: leave lidar/transformer false unless they are not running. -->
+  <arg name="lidar" default="false"/>
+  <arg name="transformer" default="false"/>
+  <arg name="port" default="8088"/>
+
+  <include file="$(find lite3_slam)/launch/peripherals.launch">
+    <arg name="lidar" value="$(arg lidar)"/>
+    <arg name="transformer" value="$(arg transformer)"/>
+  </include>
+  <include file="$(find lite3_bridge)/launch/bridge.launch">
+    <arg name="port" value="$(arg port)"/>
+  </include>
+</launch>

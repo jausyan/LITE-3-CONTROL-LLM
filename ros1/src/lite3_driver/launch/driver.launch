@@ -1,0 +1,5 @@
+<launch>
+  <node pkg="lite3_driver" type="cmd_vel_gate" name="cmd_vel_gate" output="screen">
+    <rosparam command="load" file="$(find lite3_driver)/config/driver.yaml"/>
+  </node>
+</launch>

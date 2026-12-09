@@ -1,0 +1,20 @@
+model_path: ""                       # set: YOLOv8 ONNX (e.g. models/yolov8n.onnx)
+backend: opencv                      # onnxruntime | opencv (cv::dnn cannot load YOLOv8 exports on 4.2/4.5)
+input_width: 320
+input_height: 320
+letterbox: true
+conf_threshold: 0.4
+nms_threshold: 0.45
+image_topic: /camera/image_raw       # published by image_source from the RTSP stream
+use_camera_info: false               # true: read K from camera_info_topic
+camera_info_topic: /camera/camera_info
+camera_matrix: [600.0, 0.0, 320.0, 0.0, 600.0, 240.0, 0.0, 0.0, 1.0]   # TBD: calibrate
+distortion_coeffs: [0.0, 0.0, 0.0, 0.0, 0.0]
+pose_frame_id: camera
+confirm_n: 5                         # seen in n of the last m frames = confirmed
+confirm_m: 8
+publish_image: true
+# one entry per model class, same order. size 0 = class ignored (no topic data).
+# size = real width of the box around the object [m]. DEMO: set to the demo target.
+class_names: ["apple", "bottle", "cup"]
+object_size_m: [0.08, 0.07, 0.08]

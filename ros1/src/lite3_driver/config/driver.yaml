@@ -1,0 +1,7 @@
+input_topic: /lite3/cmd_vel_in   # our nodes publish here
+output_topic: /cmd_vel           # ros2qnx -> UDP -> Lite3 motion host
+max_vx: 0.4
+max_vy: 0.2
+max_wz: 0.6
+timeout_s: 0.5
+rate_hz: 20.0

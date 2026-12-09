@@ -1,0 +1,17 @@
+<launch>
+  <!-- DRY RUN by default. To move the robot: roslaunch lite3_sequence forward_test.launch execute:=true -->
+  <arg name="execute" default="false"/>
+  <arg name="distance" default="1.0"/>
+  <arg name="speed" default="0.2"/>
+  <arg name="rotate_deg" default="0.0"/>
+
+  <include file="$(find lite3_driver)/launch/driver.launch"/>
+
+  <node pkg="lite3_sequence" type="forward_test" name="forward_test" output="screen">
+    <rosparam command="load" file="$(find lite3_sequence)/config/forward_test.yaml"/>
+    <param name="execute" value="$(arg execute)"/>
+    <param name="distance" value="$(arg distance)"/>
+    <param name="speed" value="$(arg speed)"/>
+    <param name="rotate_deg" value="$(arg rotate_deg)"/>
+  </node>
+</launch>

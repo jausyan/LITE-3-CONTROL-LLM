@@ -1,0 +1,13 @@
+<launch>
+  <arg name="rtsp" default="rtsp://192.168.1.120:8554/test"/>
+
+  <node pkg="lite3_vision" type="image_source" name="image_source" output="screen">
+    <param name="source" value="$(arg rtsp)"/>
+    <param name="topic" value="/camera/image_raw"/>
+    <param name="fps" value="10"/>
+  </node>
+
+  <node pkg="lite3_vision" type="vision_lite3" name="vision_lite3" output="screen">
+    <rosparam command="load" file="$(find lite3_vision)/config/vision_lite3.yaml"/>
+  </node>
+</launch>
