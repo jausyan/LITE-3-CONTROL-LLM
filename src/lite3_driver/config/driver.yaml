@@ -1,0 +1,9 @@
+cmd_vel_gate:
+  ros__parameters:
+    input_topic: /cmd_vel          # mission / nav2 / teleop publish here
+    output_topic: /lite3/cmd_vel   # TBD: set to the real Lite3 velocity topic (phase 0.3)
+    max_vx: 0.4
+    max_vy: 0.2
+    max_wz: 0.6
+    timeout_s: 0.5
+    rate_hz: 20.0

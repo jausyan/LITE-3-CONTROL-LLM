@@ -1,0 +1,6 @@
+# Lite3 topic names found in phase 0.3 (TBD: fill from check_robot.sh)
+robot:
+  cmd_vel: /lite3/cmd_vel
+  odom: /odom
+  scan: /scan
+  camera: /camera/image_raw
