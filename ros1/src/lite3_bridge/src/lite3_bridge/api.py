@@ -187,6 +187,10 @@ def make_handler(app):
                 if app.mode() != 'mapping':
                     raise ConflictError('SLAM is not running')
                 return self._send(200, {'saved': app.procs.save_map(str(b.get('name', '')))})
+            if path == '/api/maps/clean':
+                if app.mode() == 'localization':
+                    raise ConflictError('stop localization first: it is using the map')
+                return self._send(200, {'result': app.procs.clean_map(str(b.get('map', '')))})
             if path == '/api/localization/start':
                 return self._send(200, app.start_localization(str(b.get('map', ''))))
             if path == '/api/localization/stop':

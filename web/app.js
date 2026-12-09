@@ -62,6 +62,7 @@ function onState(s) {
   $('slamSave').disabled = s.mode !== 'mapping';
   $('locStart').disabled = s.mode !== 'idle' || !s.maps.length;
   $('locStop').disabled = s.mode !== 'localization';
+  $('cleanMap').disabled = s.mode === 'localization' || !s.maps.length;
   const canGo = s.mode === 'localization' || s.mode === 'external';
   document.querySelectorAll('button.go').forEach((b) => { b.disabled = !canGo; b.title = canGo ? '' : 'start localization first (step 2)'; });
   $('cancel').disabled = !canGo;
@@ -219,6 +220,7 @@ $('slamStop').onclick = act(async () => { await call('POST', '/api/slam/stop'); 
 $('slamSave').onclick = act(async () => { toast('saving map (can take a minute)...', 60000); const r = await call('POST', '/api/slam/save', { name: $('saveName').value.trim() }); toast('map saved'); });
 $('locStart').onclick = act(async () => { await call('POST', '/api/localization/start', { map: $('mapSel').value }); S.fitted = false; toast('localization starting...'); });
 $('locStop').onclick = act(async () => { await call('POST', '/api/localization/stop'); toast('localization stopped'); });
+$('cleanMap').onclick = act(async () => { const r = await call('POST', '/api/maps/clean', { map: $('mapSel').value }); toast('cleaned: ' + r.result, 8000); S.gridKey = ''; });
 $('cancel').onclick = act(async () => { await call('POST', '/api/cancel'); toast('goal cancelled'); });
 document.querySelectorAll('[data-tool]').forEach((b) => b.onclick = () => {
   S.tool = b.dataset.tool; S.pending = null; $('wpForm').hidden = true;

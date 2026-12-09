@@ -34,6 +34,33 @@ class CodecTest(unittest.TestCase):
         self.assertAlmostEqual(codec.yaw_from_quat(0, 0, 0.7071068, 0.7071068), 1.5708, places=3)
 
 
+class GridCleanTest(unittest.TestCase):
+    def test_speckles_removed_walls_kept(self):
+        import numpy as np
+        from lite3_bridge import gridclean as g
+        img = np.full((40, 40), g.FREE, np.uint8)
+        img[10, 10] = g.OCC; img[20:22, 5:7] = g.OCC           # speckles
+        img[30, 3:37] = g.OCC                                   # a wall
+        img[15, 15] = g.UNK                                     # hole in free space
+        out, st = g.clean(img)
+        self.assertTrue((out[30, 3:37] == g.OCC).all())
+        self.assertEqual(int((out[:25] < 100).sum()), 0)
+        self.assertEqual(out[15, 15], g.FREE)
+        self.assertEqual(st['removed_blobs'], 2)
+
+    def test_file_roundtrip_keeps_raw(self):
+        import numpy as np
+        from lite3_bridge import gridclean as g
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, 'm.pgm')
+            img = np.full((20, 20), g.FREE, np.uint8); img[5, 5] = g.OCC
+            g.write_pgm(p, img)
+            st = g.clean_file(p)
+            self.assertEqual((st['occupied_before'], st['occupied_after']), (1, 0))
+            self.assertTrue(os.path.exists(os.path.join(d, 'm.raw.pgm')))
+            self.assertEqual(g.read_pgm(p)[0].shape, (20, 20))
+
+
 class WaypointTest(unittest.TestCase):
     def test_put_list_delete(self):
         with tempfile.TemporaryDirectory() as d:
@@ -118,6 +145,11 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.call('POST', '/api/goal', {'name': 'nope'})[0], 400)
         self.assertEqual(self.call('POST', '/api/cancel')[0], 200)
         self.call('POST', '/api/localization/stop')
+
+    def test_06a_clean(self):
+        self.call('POST', '/api/slam/start'); self.call('POST', '/api/slam/save', {'name': 'cm'}); self.call('POST', '/api/slam/stop')
+        self.assertEqual(self.call('POST', '/api/maps/clean', {'map': 'cm'})[0], 200)
+        self.assertEqual(self.call('POST', '/api/maps/clean', {'map': '../x'})[0], 400)
 
     def test_06_unknown_map_and_route(self):
         self.assertEqual(self.call('POST', '/api/localization/start', {'map': 'a/b'})[0], 400)

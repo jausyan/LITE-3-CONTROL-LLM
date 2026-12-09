@@ -101,6 +101,20 @@ class ProcessManager:
                     out.append(d)
         return out
 
+    def clean_map(self, name):
+        if not NAME_RE.match(name or ''):
+            raise ValueError('bad map name')
+        pgm = os.path.join(self.maps_dir, name, name + '.pgm')
+        if not os.path.exists(pgm):
+            raise ValueError('unknown map')
+        if self.fake:
+            return 'fake cleaned'
+        r = subprocess.run([os.path.join(self.script_dir, 'clean_map.sh'), pgm], stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=120, universal_newlines=True)
+        if r.returncode != 0:
+            raise RuntimeError('clean failed: ' + r.stdout[-300:])
+        return r.stdout.strip()
+
     def save_map(self, name, timeout=180):
         if not NAME_RE.match(name or ''):
             raise ValueError('bad map name')
