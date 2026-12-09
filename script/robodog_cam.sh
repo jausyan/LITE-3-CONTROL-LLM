@@ -1,0 +1,1 @@
+gst-launch-1.0 rtspsrc location=rtsp://192.168.200.42:8554/front_facing_low protocols=tcp latency=0 drop-on-latency=true ! rtph264depay ! h264parse ! avdec_h264 ! videoconvert ! autovideosink sync=false

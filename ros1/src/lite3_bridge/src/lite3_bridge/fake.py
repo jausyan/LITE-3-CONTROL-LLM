@@ -76,6 +76,20 @@ class FakeBackend(Backend):
                 data = list(self.truth)
         return encode_grid(W, H, RES, OX, OY, 0.0, data, '1' if kind == 'static' else str(int(time.time() / 2)))
 
+    def cloud(self, kind):
+        import numpy as np
+        from .codec import encode_cloud
+        with self.lock:
+            seen = list(self.seen)
+        pts = []
+        for j in range(H):
+            for i in range(W):
+                if self.truth[j * W + i] == 100 and (kind == 'static' or seen[j * W + i]):
+                    for z in (0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2):
+                        pts.append((OX + i * RES, OY + j * RES, z))
+        floor = [(OX + i * 0.2, OY + j * 0.2, -0.15) for j in range(40) for i in range(40)]
+        return encode_cloud(np.array(pts + floor), str(len(pts)))
+
     def scan(self):
         with self.lock:
             x, y, yaw = self.x, self.y, self.yaw

@@ -164,6 +164,14 @@ def make_handler(app):
                     return self._send(404, {'error': 'no %s map yet' % kind})
                 g = dict(g, source=kind)
                 return self._send(200, g)
+            if path == '/api/cloud':
+                kind = 'slam' if app.mode() == 'mapping' else 'static'
+                c = app.backend.cloud(kind)
+                if c is None:
+                    return self._send(404, {'error': 'no %s cloud yet' % kind})
+                if q.get('since', [''])[0] == c['stamp']:
+                    return self._send(200, {'unchanged': True, 'stamp': c['stamp']})
+                return self._send(200, dict(c, source=kind))
             if path == '/api/scan':
                 return self._send(200, {'points': app.backend.scan()})
             if path == '/api/waypoints':

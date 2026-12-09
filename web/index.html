@@ -14,6 +14,7 @@
     <button id="connect">Connect</button>
     <span id="dot" class="dot off" title="connection"></span>
     <span id="mode" class="badge">offline</span>
+    <span class="seg"><button id="v2d" class="on">2D</button><button id="v3d">3D</button></span>
     <span id="toast"></span>
   </header>
   <main>
@@ -74,8 +75,9 @@
         </details>
       </section>
     </aside>
-    <div id="view"><canvas id="cv"></canvas><div id="hint"></div></div>
+    <div id="view"><canvas id="cv"></canvas><canvas id="cv3" hidden></canvas><div id="hint"></div></div>
   </main>
+  <script src="view3d.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

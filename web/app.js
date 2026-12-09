@@ -6,7 +6,7 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const S = {
   api: '', token: '', es: null, poll: null,
   mode: 'offline', state: null, grid: null, gridKey: '', gridImg: null,
-  scan: [], waypoints: {}, tool: 'pan', pending: null,   // pending: {x,y,yaw,kind}
+  mode3d: false, cloudStamp: '', scan: [], waypoints: {}, tool: 'pan', pending: null,   // pending: {x,y,yaw,kind}
   view: { cx: 0, cy: 0, scale: 40 }, fitted: false, drag: null,
 };
 
@@ -133,6 +133,7 @@ function arrow(x, y, yaw, color, len) {
   ctx.fill(); ctx.stroke(); ctx.restore();
 }
 function draw() {
+  if (S.mode3d) { V3.setPose(S.state && S.state.pose); V3.setWaypoints(S.waypoints); V3.setPending(S.pending); V3.draw(); return; }
   const { w, h, d } = size();
   ctx.setTransform(d, 0, 0, d, 0, 0);
   ctx.clearRect(0, 0, w, h);
@@ -171,8 +172,21 @@ cv.addEventListener('mousedown', (e) => {
   S.drag = { pan: false };
   draw();
 });
+$('cv3').addEventListener('mousedown', (e) => {
+  if (S.tool === 'pan' || e.button !== 0 || e.shiftKey) return;
+  const r = $('cv3').getBoundingClientRect(), p = V3.pick(e.clientX - r.left, e.clientY - r.top);
+  if (!p) { toast('click on the floor'); return; }
+  S.pending = { x: p[0], y: p[1], yaw: 0, kind: S.tool };
+  S.drag = { pan: false, d3: true };
+  draw();
+});
 window.addEventListener('mousemove', (e) => {
   if (!S.drag) return;
+  if (S.drag.d3) {
+    const r = $('cv3').getBoundingClientRect(), p = V3.pick(e.clientX - r.left, e.clientY - r.top);
+    if (p && S.pending && Math.hypot(p[0] - S.pending.x, p[1] - S.pending.y) > 0.1) S.pending.yaw = Math.atan2(p[1] - S.pending.y, p[0] - S.pending.x);
+    draw(); return;
+  }
   const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
   if (S.drag.pan) { S.view.cx = S.drag.cx - (sx - S.drag.sx) / S.view.scale; S.view.cy = S.drag.cy + (sy - S.drag.sy) / S.view.scale; }
   else if (S.pending) { const [x, y] = s2w(sx, sy); if (Math.hypot(x - S.pending.x, y - S.pending.y) > 0.05) S.pending.yaw = Math.atan2(y - S.pending.y, x - S.pending.x); }
@@ -223,7 +237,7 @@ $('locStop').onclick = act(async () => { await call('POST', '/api/localization/s
 $('cleanMap').onclick = act(async () => { const r = await call('POST', '/api/maps/clean', { map: $('mapSel').value }); toast('cleaned: ' + r.result, 8000); S.gridKey = ''; });
 $('cancel').onclick = act(async () => { await call('POST', '/api/cancel'); toast('goal cancelled'); });
 document.querySelectorAll('[data-tool]').forEach((b) => b.onclick = () => {
-  S.tool = b.dataset.tool; S.pending = null; $('wpForm').hidden = true;
+  S.tool = b.dataset.tool; S.pending = null; V3.setTool && V3.setTool(S.tool); $('wpForm').hidden = true;
   document.querySelectorAll('[data-tool]').forEach((x) => x.classList.toggle('on', x === b));
   draw();
 });
@@ -235,3 +249,24 @@ const q = new URLSearchParams(location.search);
 $('api').value = q.get('api') || localStorage.getItem('lite3.api') || 'http://192.168.200.42:8088';
 if (q.get('api')) connect();
 draw();
+
+// ------------------------------------------------------------------ 3D view
+function setView(is3d) {
+  if (is3d && !V3.ok) { toast('WebGL not available in this browser'); return; }
+  S.mode3d = is3d;
+  $('cv').hidden = is3d; $('cv3').hidden = !is3d;
+  $('v2d').classList.toggle('on', !is3d); $('v3d').classList.toggle('on', is3d);
+  $('hint').textContent = is3d ? '3D: pick a tool then click the floor (drag = heading). Pan tool: drag = orbit, shift/right-drag = pan, wheel = zoom.' : '';
+  S.cloudStamp = ''; V3.reset && V3.reset();
+  if (is3d) pollCloud(); else draw();
+}
+async function pollCloud() {
+  if (!S.mode3d) return;
+  try {
+    const c = await call('GET', '/api/cloud?since=' + encodeURIComponent(S.cloudStamp));
+    if (!c.unchanged) { S.cloudStamp = c.stamp; V3.setCloud(c); }
+  } catch (e) { /* no cloud yet */ }
+  clearTimeout(pollCloud.t); pollCloud.t = setTimeout(pollCloud, S.mode === 'mapping' ? 3000 : 8000);
+}
+$('v2d').onclick = () => setView(false);
+$('v3d').onclick = () => setView(true);

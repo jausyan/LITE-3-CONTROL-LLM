@@ -23,7 +23,7 @@ code { font-family: ui-monospace, monospace; }
 .badge.mapping { background: #b8860b; } .badge.localization { background: #1f9d55; } .badge.external { background: #8b3dff; }
 #toast { margin-left: auto; color: #ffd24a; }
 #view { flex: 1; position: relative; min-width: 0; }
-canvas { width: 100%; height: 100%; display: block; background: #0d1014; cursor: crosshair; }
+canvas, #cv3 { width: 100%; height: 100%; display: block; background: #0d1014; cursor: crosshair; }
 #hint { position: absolute; left: 10px; bottom: 8px; color: #8fa3b8; pointer-events: none; }
 ul { list-style: none; padding: 0; margin: 0; }
 li { display: flex; gap: 6px; align-items: center; padding: 3px 0; }
@@ -32,3 +32,5 @@ li small { color: #8fa3b8; }
 li button { padding: 2px 8px; }
 pre { max-height: 220px; overflow: auto; background: #0d1014; padding: 6px; font-size: 11px; white-space: pre-wrap; }
 [hidden] { display: none !important; }
+.seg { display: inline-flex; } .seg button { background: #3a4552; border-color: #3a4552; border-radius: 0; } .seg button.on { background: #2d7ff9; outline: none; }
+#cv3 { cursor: grab; }

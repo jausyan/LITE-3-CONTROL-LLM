@@ -34,7 +34,8 @@ def build(args, ros_params=None):
         from .ros_io import RosBackend
         p = ros_params
         backend = RosBackend(p['map_frame'], p['base_frame'], p['map_topic_slam'], p['map_topic_static'],
-                             p['scan_topic'], p['scan_max_points'], p['state_rate_hz'])
+                             p['scan_topic'], p['scan_max_points'], p['state_rate_hz'],
+                             p['cloud_topic_slam'], p['cloud_topic_static'])
         script_dir = os.path.join(rospkg.RosPack().get_path('lite3_slam'), 'script')
     procs = ProcessManager(ws, script_dir, fake=args.fake)
     waypoints = WaypointStore(os.path.join(ws, 'config', 'waypoints.yaml'))
@@ -61,6 +62,8 @@ def main():
             'map_frame': g('~map_frame', 'map'), 'base_frame': g('~base_frame', 'base_link'),
             'map_topic_slam': g('~map_topic_slam', '/projected_map'),
             'map_topic_static': g('~map_topic_static', '/map'), 'scan_topic': g('~scan_topic', '/scan'),
+            'cloud_topic_slam': g('~cloud_topic_slam', '/hdl_graph_slam/map_points'),
+            'cloud_topic_static': g('~cloud_topic_static', '/globalmap'),
             'scan_max_points': int(g('~scan_max_points', 360)), 'state_rate_hz': float(g('~state_rate_hz', 5.0))}
 
     app, backend, procs = build(args, ros_params)

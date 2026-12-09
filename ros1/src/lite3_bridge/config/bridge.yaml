@@ -7,3 +7,5 @@ map_topic_static: /map             # 2D grid while localizing (map_server)
 scan_topic: /scan
 scan_max_points: 360
 state_rate_hz: 5.0
+cloud_topic_slam: /hdl_graph_slam/map_points
+cloud_topic_static: /globalmap

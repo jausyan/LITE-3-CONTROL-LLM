@@ -402,6 +402,9 @@ The three catkin workspaces cannot be sourced together (`~/lite_cog/slam` and `~
 - Mode `external` means a SLAM or localization is already running that the bridge did not start (node `/velodyne_nodelet_manager`, e.g. another group). Start is refused with 409.
 - Goals are refused unless localization is up. Map names are validated (`[A-Za-z0-9_-]{1,32}`). Stopping the bridge stops what it started.
 
+**3D view:** the **2D / 3D** switch in the header shows the live 3D SLAM map (`/hdl_graph_slam/map_points` while mapping, `/globalmap` when localized) as a height-colored point cloud, voxel-thinned to at most 60k points, with the robot and waypoints. Drag = orbit, shift/right-drag = pan, wheel = zoom (`GET /api/cloud`, plain WebGL, no libraries). Initial pose, waypoints and goals can also be set in 3D: pick the tool, click the floor (drag = heading); the click is projected onto the floor plane (5th-percentile height of the cloud).
+**Map clean-up:** `save_map.sh` despeckles the 2D grid by default (original kept as `<name>.raw.pgm`, `CLEAN=0` to skip); the GUI button **Clean selected map** does the same for an existing map.
+
 Try the GUI on the laptop with no robot: `script/bridge_fake.sh` (pretend robot, reveals the map as it "drives") and `script/web.sh`, then open `http://localhost:8080/?api=http://127.0.0.1:8088`.
 Tests: `python3 -m unittest discover -s ros1/src/lite3_bridge/test` (14 tests, also pass on the robot).
 

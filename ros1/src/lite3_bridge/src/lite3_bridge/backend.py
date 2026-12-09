@@ -13,6 +13,10 @@ class Backend:
         """kind 'slam' or 'static' -> encoded grid dict or None"""
         raise NotImplementedError
 
+    def cloud(self, kind):
+        """kind 'slam' (live 3D map) or 'static' (saved map) -> encoded cloud dict or None"""
+        raise NotImplementedError
+
     def scan(self):
         """list of [x, y] in the map frame"""
         raise NotImplementedError

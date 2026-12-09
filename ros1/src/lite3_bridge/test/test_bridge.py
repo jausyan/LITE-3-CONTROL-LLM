@@ -26,6 +26,14 @@ class CodecTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             codec.encode_grid(3, 3, 0.05, 0, 0, 0, [0, 1], '1')
 
+    def test_cloud_roundtrip(self):
+        import numpy as np
+        pts = np.array([[1.0, 2.0, 0.5], [1.01, 2.01, 0.51], [5.0, -3.0, 1.2], [float('nan'), 0, 0]])
+        p = codec.encode_cloud(pts, 's')
+        out = codec.decode_cloud(p)
+        self.assertEqual(p['count'], 2)                     # nan dropped, near points share a voxel
+        self.assertAlmostEqual(float(out[-1][1]), -3.0, places=2)
+
     def test_thin(self):
         self.assertEqual(len(codec.thin(list(range(1000)), 100)), 100)
         self.assertEqual(codec.thin([1, 2], 100), [1, 2])
@@ -154,6 +162,12 @@ class ApiTest(unittest.TestCase):
     def test_06_unknown_map_and_route(self):
         self.assertEqual(self.call('POST', '/api/localization/start', {'map': 'a/b'})[0], 400)
         self.assertEqual(self.call('GET', '/api/nothing')[0], 404)
+
+    def test_06b_cloud(self):
+        code, c = self.call('GET', '/api/cloud')
+        self.assertEqual(code, 200)
+        self.assertGreater(c['count'], 100)
+        self.assertEqual(self.call('GET', '/api/cloud?since=' + c['stamp'])[1].get('unchanged'), True)
 
     def test_07_cors_preflight(self):
         req = urllib.request.Request(self.base + '/api/goal', method='OPTIONS')
