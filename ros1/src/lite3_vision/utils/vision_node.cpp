@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <fstream>
+#include <stdexcept>
 
 #include "lite3_vision/image_convert.hpp"
 #include "lite3_vision/draw.hpp"
@@ -35,10 +37,29 @@ void VisionNode::load_params(ros::NodeHandle & pnh)
   pnh.param("nms_threshold", nms, 0.45);
   c.conf = static_cast<float>(conf);
   c.nms = static_cast<float>(nms);
+
+  // Fail with a readable message instead of an OpenCV/ORT stack trace: the
+  // weights are copied by hand (sync_robot.sh does not copy models/).
+  if (c.model_path.empty()) {
+    throw std::runtime_error(
+      "model_path is empty - copy the ONNX to the robot and set model_path in "
+      "src/lite3_vision/config/vision_lite3.yaml");
+  }
+  if (!std::ifstream(c.model_path).good()) {
+    throw std::runtime_error("model_path does not exist: " + c.model_path);
+  }
   detector_.reset(new Detector(c));
 
   pnh.param("class_names", names_, std::vector<std::string>());
   pnh.param("object_size_m", sizes_, std::vector<double>());
+  if (names_.empty()) {
+    throw std::runtime_error("class_names is empty - it must match the model");
+  }
+  if (!sizes_.empty() && sizes_.size() != names_.size()) {
+    ROS_WARN("object_size_m has %zu entries, class_names has %zu; "
+      "sizes are padded/truncated, check vision_lite3.yaml",
+      sizes_.size(), names_.size());
+  }
   sizes_.resize(names_.size(), 0.0);          // size 0 = class ignored
 
   std::vector<double> k, d;

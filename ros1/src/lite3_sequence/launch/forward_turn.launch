@@ -1,0 +1,19 @@
+<launch>
+  <!-- Forward-then-turn control program: move forward, then rotate in place.
+       DRY RUN by default.  Real run:
+         roslaunch lite3_sequence forward_turn.launch execute:=true distance:=1.0 angle_deg:=90
+       or: script/forward_turn.sh execute distance:=1.0 angle:=90 -->
+  <arg name="execute" default="false"/>
+  <arg name="distance" default="1.0"/>
+  <arg name="angle_deg" default="90.0"/>
+  <arg name="speed" default="0.2"/>
+  <arg name="auto_mode" default="false"/>
+
+  <include file="$(find lite3_sequence)/launch/forward_test.launch">
+    <arg name="execute" value="$(arg execute)"/>
+    <arg name="distance" value="$(arg distance)"/>
+    <arg name="speed" value="$(arg speed)"/>
+    <arg name="rotate_deg" value="$(arg angle_deg)"/>
+    <arg name="auto_mode" value="$(arg auto_mode)"/>
+  </include>
+</launch>

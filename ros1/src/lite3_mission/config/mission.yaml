@@ -1,0 +1,54 @@
+# Mission FSM configuration (ROS 1, Deep Robotics Lite3).
+# Everything here is read by mission_fsm.py through the node's private namespace.
+# Launch arguments (mission.launch) override the important ones.
+
+# ------------------------------------------------------------------ robot / TF
+frame_id: map
+base_frame: base_link
+
+# false = safe simulation: no Twist is sent, navigation is simulated, detections
+# come from sim/found.  true = the robot really moves.
+execute: false
+
+# --------------------------------------------------------------------- mission
+target_class: apple          # class name exactly as in vision_lite3.yaml
+places_file: config/places.yaml
+places: []                   # [] = every place from places_file, in name order
+
+# place to place
+nav_timeout_s: 90.0          # move_base goal timeout
+nav_server_wait_s: 20.0      # how long to wait for the move_base action server
+start_delay_s: 2.0           # pause before the first goal (time to step back)
+
+# search: one full turn in place at the place
+scan_speed: 0.35             # rad/s, about 18 s per circle
+scan_timeout_s: 40.0         # hard limit for the scan
+scan_min_angle_deg: 350.0    # stop the scan after this much rotation
+confirm_hold_s: 1.0          # target must stay confirmed this long (on top of n-of-m)
+min_confidence: 0.5          # minimum YOLO confidence for a target detection
+
+# velocity topic for the scan rotation:
+#   /cmd_vel              - always works, bypasses the gate (speeds are slow anyway)
+#   /lite3/cmd_vel_in     - use this if you run `roslaunch lite3_driver driver.launch`
+cmd_topic: /cmd_vel
+
+# if true the mission stops after the first FOUND (useful for a short demo)
+stop_on_signal: false
+
+# ---------------------------------------------------------------------- signal
+signal:
+  wiggle_delta_deg: 20.0     # body motion: +d, -d, +d, -d (returns to start heading)
+  wiggle_speed: 0.5          # rad/s
+  pause_s: 2.0               # hold still so the camera / audience sees the signal
+  # first working command wins; failures are non-fatal
+  sound_cmd: "aplay -q /usr/share/sounds/alsa/Front_Center.wav 2>/dev/null || espeak 'target found' 2>/dev/null || true"
+
+# --------------------------------------------------------------- simulation
+sim:
+  nav_s: 1.0                 # fake time to "reach" a place
+  scan_s: 1.5                # fake scan duration
+  found: []                  # places that "contain" the target, e.g. [place2]
+  nav_fail: []               # places whose navigation "fails", e.g. [place3]
+
+# optional CSV with one row per place result (handy for the report)
+results_file: ""             # e.g. /home/user/lite3_ws/report/results.csv

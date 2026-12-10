@@ -10,4 +10,5 @@
   <exec_depend>octomap_server</exec_depend>
   <exec_depend>nodelet</exec_depend>
   <exec_depend>lite3_bridge</exec_depend>
+  <exec_depend>lite3_nav</exec_depend>
 </package>
