@@ -11,6 +11,11 @@
   <arg name="init_y" default="0.0"/>
   <arg name="init_yaw" default="0.0"/>
   <arg name="navigation" default="true"/>
+  <!-- hdl_localization reads init_ori_* only as a quaternion, so a yaw != 0
+       cannot be passed directly.  This node publishes /initialpose after the
+       nodelet is up; hdl_localization re-initializes from it.  Set false if the
+       robot already starts at the map origin with yaw 0. -->
+  <arg name="set_init_pose" default="true"/>
 
   <node name="MapServer" pkg="map_server" type="map_server" args="$(arg map_dir)/$(arg map_name).yaml"/>
 
@@ -46,6 +51,13 @@
     <param name="init_ori_y" value="0.0"/>
     <param name="init_ori_z" value="0.0"/>
     <param name="use_global_localization" value="false"/>
+  </node>
+
+  <!-- Publish the initial pose with a real yaw (the nodelet only takes a quaternion). -->
+  <node pkg="lite3_nav" type="set_initial_pose" name="initial_pose_from_launch"
+        output="screen" if="$(arg set_init_pose)"
+        args="$(arg init_x) $(arg init_y) $(arg init_yaw)">
+    <param name="delay_s" value="4.0"/>
   </node>
 
   <!-- move_base + TEB + static TF base_link -> rslidar (from the robot's own navigation package) -->

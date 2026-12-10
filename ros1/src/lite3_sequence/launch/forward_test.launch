@@ -4,6 +4,7 @@
   <arg name="distance" default="1.0"/>
   <arg name="speed" default="0.2"/>
   <arg name="rotate_deg" default="0.0"/>
+  <arg name="auto_mode" default="false"/>
 
   <include file="$(find lite3_driver)/launch/driver.launch"/>
 
@@ -13,5 +14,6 @@
     <param name="distance" value="$(arg distance)"/>
     <param name="speed" value="$(arg speed)"/>
     <param name="rotate_deg" value="$(arg rotate_deg)"/>
+    <param name="auto_mode" value="$(arg auto_mode)"/>
   </node>
 </launch>

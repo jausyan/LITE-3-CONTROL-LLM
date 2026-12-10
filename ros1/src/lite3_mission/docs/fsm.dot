@@ -1,0 +1,29 @@
+// Mission FSM of lite3_mission.  Render: dot -Tpng fsm.dot -o fsm.png
+digraph mission {
+  rankdir=LR;
+  graph [fontname="Helvetica", nodesep=0.45, ranksep=0.55, bgcolor="white"];
+  node  [fontname="Helvetica", shape=box, style="rounded,filled", fillcolor="#eef4ff", color="#3b5bdb"];
+  edge  [fontname="Helvetica", fontsize=10, color="#555555"];
+
+  start   [shape=circle, label="", width=0.18, fillcolor="black", color="black"];
+  idle    [label="IDLE\nstart delay"];
+  nav     [label="NAVIGATE\nmove_base goal\n(timeout)"];
+  scan    [label="SCAN\none full turn\nstop on confirmation"];
+  signal  [label="SIGNAL\nwiggle + beep\n/mission/result"];
+  next    [label="NEXT\nnext place"];
+  done    [label="DONE\nsummary", fillcolor="#d3f9d8", color="#2b8a3e"];
+  navfail [label="NAV_FAILED\nSearchResult", fillcolor="#ffe3e3", color="#c92a2a"];
+  notfound[label="NOT_FOUND\nSearchResult", fillcolor="#fff3bf", color="#e67700"];
+
+  start -> idle;
+  idle -> nav [label="places left"];
+  nav -> scan [label="SUCCEEDED"];
+  nav -> navfail [label="aborted / timeout"];
+  scan -> signal [label="confirmed\nn-of-m + 1 s hold"];
+  scan -> notfound [label="full circle /\nscan timeout"];
+  navfail -> next;
+  notfound -> next;
+  signal -> next [label="FOUND published"];
+  next -> nav [label="more places"];
+  next -> done [label="last place"];
+}

@@ -10,3 +10,4 @@ slow_radius: 0.25
 max_wz: 0.4                      # rad/s for rotate functions
 countdown_s: 3.0
 rotate_deg: 0.0                  # >0 / <0: turn this many degrees after the forward move
+auto_mode: false                 # true: send AUTO_MODE 0x21010C03 before moving (if the robot ignores velocity)

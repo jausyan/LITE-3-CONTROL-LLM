@@ -1,0 +1,5 @@
+# Ordered navigation route for lite3_nav/navigate_route.
+# Every name must exist in places.yaml (save points with: script/place.sh save <name>).
+route: [place1, place2, place3]
+repeat: 1
+nav_timeout_s: 90

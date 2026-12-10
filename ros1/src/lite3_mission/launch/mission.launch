@@ -1,0 +1,33 @@
+<launch>
+  <!-- usage:
+         roslaunch lite3_mission mission.launch                       simulation
+         roslaunch lite3_mission mission.launch execute:=true target:=apple
+         roslaunch lite3_mission mission.launch execute:=true places:=p1,p2,p3
+       or the wrapper: script/mission.sh [execute] [target:=...] [places:=...] -->
+
+  <arg name="execute" default="false"/>
+  <arg name="target" default="apple"/>
+  <arg name="places" default=""/>
+  <arg name="places_file" default="$(env HOME)/lite3_ws/config/places.yaml"/>
+  <arg name="cmd_topic" default="/cmd_vel"/>
+  <arg name="sim_found" default=""/>
+  <arg name="sim_nav_fail" default=""/>
+  <arg name="results_file" default=""/>
+
+  <node pkg="lite3_mission" type="mission_fsm.py" name="mission_fsm"
+        output="screen" required="true">
+    <rosparam command="load" file="$(find lite3_mission)/config/mission.yaml"/>
+
+    <param name="execute" value="$(arg execute)"/>
+    <param name="target_class" value="$(arg target)"/>
+    <param name="places" value="$(arg places)"
+           if="$(eval arg('places') != '')"/>
+    <param name="places_file" value="$(arg places_file)"/>
+    <param name="cmd_topic" value="$(arg cmd_topic)"/>
+    <param name="sim/found" value="$(arg sim_found)"
+           if="$(eval arg('sim_found') != '')"/>
+    <param name="sim/nav_fail" value="$(arg sim_nav_fail)"
+           if="$(eval arg('sim_nav_fail') != '')"/>
+    <param name="results_file" value="$(arg results_file)"/>
+  </node>
+</launch>
